@@ -207,6 +207,10 @@ body { font-family: Helvetica, Arial, sans-serif; background: #f5f0eb; color: #3
 [data-theme="dark"] .ce-file-label { color: #cbb888; }
 .ce-file-cur { font-size: .82em; color: #555; word-break: break-word; }
 [data-theme="dark"] .ce-file-cur { color: #ccc; }
+.ce-extra-h { max-width: 640px; margin: 22px auto 8px; padding-top: 14px; border-top: 2px solid #e5d8bd; }
+[data-theme="dark"] .ce-extra-h { border-color: #45454a; }
+.ce-extra-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; font-size: .85em; }
+.ce-extra-tools select, #ce-search-moment { padding: 5px 6px; font: inherit; }
 .ce-approve { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .85em; cursor: pointer; }
 #ce-search-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55);
   z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
@@ -932,6 +936,17 @@ Prénom Nom	prenom2@exemple.com	000-000-0001" style="width:100%;min-height:110px
       <div id="ce-bulletin-status" style="margin-bottom:12px"></div>
       <div id="ce-items">Chargement…</div>
     </div>
+    <!-- Musiques hors bulletin (2026-12-05): pieces the musicians play at some
+         moment of the mass, NOT printed on the bulletin. Same approval gate
+         and same musicians email as the chants above. -->
+    <div class="ce-extra-h">
+      <h3 style="margin:0 0 4px;color:#3a1f00;font-size:1.05em">🎶 Autres musiques (hors bulletin)</h3>
+      <p style="font-size:.82em;color:#666;margin:0 0 10px">Morceaux joués par les musiciens à un moment de la messe
+        (avant la messe, offertoire, communion, sortie…) mais <strong>non imprimés sur le bulletin</strong>.
+        Ils sont envoyés aux musiciens avec les chants et doivent aussi être approuvés.</p>
+      <button class="btn btn-secondary" onclick="ceExtraAddOpen()">➕ Ajouter une musique</button>
+    </div>
+    <div class="ce-list" id="ce-extras"></div>
   </div>
   <div class="be-bottom">
     <button class="btn btn-primary" id="ce-send-btn" onclick="ceSend(this)" disabled>✉️ Envoyer aux musiciens</button>
@@ -945,6 +960,10 @@ Prénom Nom	prenom2@exemple.com	000-000-0001" style="width:100%;min-height:110px
     <div style="display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid #eee">
       <div id="ce-search-title" style="font-weight:600;color:#3a1f00;flex:1;min-width:0">Choisir un fichier</div>
       <button class="btn btn-secondary" style="font-size:.9em;padding:5px 11px" onclick="ceSearchClose()">✕</button>
+    </div>
+    <div id="ce-search-moment-row" style="display:none;padding:10px 15px 0;font-size:.85em">
+      <label for="ce-search-moment" style="font-weight:600">Moment de la messe :</label>
+      <select id="ce-search-moment"></select>
     </div>
     <div style="padding:10px 15px 0">
       <input id="ce-search-q" type="text" placeholder="Rechercher…" style="width:100%;padding:6px 8px;box-sizing:border-box;font:inherit"
@@ -2162,6 +2181,7 @@ function ceLoad(){
     if(!d||d.error){ alert((d&&d.error)||'Erreur de chargement.'); return; }
     CE.items=d.items||[]; CE.allApproved=!!d.all_approved; CE.bulletin=d.bulletin||{approved:false};
     CE.lastSent=d.last_sent||null;
+    CE.extraMoments=d.extra_moments||[];
     ceRender();
   });
 }
@@ -2226,16 +2246,30 @@ function ceHeading(it){
   var alreadyQuoted = /^[«"']/.test(t.trim());
   return esc(it.label)+' : '+(alreadyQuoted ? esc(t) : '« '+esc(t)+' »');
 }
+function ceCard(it){
+  // Extra pieces (hors bulletin) also get a moment selector + a remove button.
+  var tools = !it.extra ? '' : '<div class="ce-extra-tools">'+
+    '<label>Moment : <select onchange="ceExtraSetMoment(\''+it.moment+'\',this.value)">'+
+    (CE.extraMoments||[]).map(function(m){
+      return '<option value="'+esc(m.key)+'"'+(m.key===it.extra_moment?' selected':'')+'>'+esc(m.label)+'</option>';
+    }).join('')+'</select></label>'+
+    mbBtn('🗑 Retirer',"ceExtraRemove('"+it.moment+"',this)")+'</div>';
+  return '<div class="be-card">'+
+    '<div class="be-card-h"><span style="flex:1">'+(it.extra?'🎶 ':'🎵 ')+ceHeading(it)+'</span>'+ceChip(it)+'</div>'+
+    tools+
+    '<div class="ce-file-row">'+ceFileBlock('partition',it)+ceFileBlock('audio',it)+'</div>'+
+    '<label class="ce-approve"><input type="checkbox" '+(it.approved?'checked':'')+
+      ' onchange="ceApprove(\''+it.moment+'\',this.checked)"> Approuvé — prêt pour l\'envoi</label>'+
+  '</div>';
+}
 function ceRender(){
   document.getElementById('ce-bulletin-status').innerHTML=ceBulletinStatusHtml();
-  document.getElementById('ce-items').innerHTML = CE.items.length ? CE.items.map(function(it){
-    return '<div class="be-card">'+
-      '<div class="be-card-h"><span style="flex:1">🎵 '+ceHeading(it)+'</span>'+ceChip(it)+'</div>'+
-      '<div class="ce-file-row">'+ceFileBlock('partition',it)+ceFileBlock('audio',it)+'</div>'+
-      '<label class="ce-approve"><input type="checkbox" '+(it.approved?'checked':'')+
-        ' onchange="ceApprove(\''+it.moment+'\',this.checked)"> Approuvé — prêt pour l\'envoi</label>'+
-    '</div>';
-  }).join('') : '<p style="color:#888">Aucun chant choisi pour cette messe pour l\'instant — utilisez « Choisir les chants » d\'abord.</p>';
+  var chants=CE.items.filter(function(it){ return !it.extra; });
+  var extras=CE.items.filter(function(it){ return it.extra; });
+  document.getElementById('ce-items').innerHTML = chants.length ? chants.map(ceCard).join('')
+    : '<p style="color:#888">Aucun chant choisi pour cette messe pour l\'instant — utilisez « Choisir les chants » d\'abord.</p>';
+  document.getElementById('ce-extras').innerHTML = extras.length ? extras.map(ceCard).join('')
+    : '<p style="color:#888;font-size:.85em">Aucune autre musique pour cette messe.</p>';
   var btn=document.getElementById('ce-send-btn');
   btn.disabled = !CE.allApproved || !CE.items.length;
   var unapp=CE.items.filter(function(it){ return !it.empty && !it.approved; }).length;
@@ -2265,6 +2299,7 @@ function ceApprove(moment, approved){
 }
 function ceSearchOpen(moment, kind){
   CE.pick={moment:moment, kind:kind};
+  document.getElementById('ce-search-moment-row').style.display='none';
   document.getElementById('ce-search-title').textContent=(kind==='partition'?'Choisir une partition — ':'Choisir un audio — ')+moment;
   document.getElementById('ce-search-q').value='';
   document.getElementById('ce-search-modal').style.display='flex';
@@ -2273,6 +2308,7 @@ function ceSearchOpen(moment, kind){
 function ceSearchClose(){ document.getElementById('ce-search-modal').style.display='none'; }
 function ceSearchRun(){
   var q=document.getElementById('ce-search-q').value;
+  if(CE.pick&&CE.pick.add){ ceExtraSearch(q); return; }
   var type=CE.pick.kind==='partition' ? 'score' : 'recording';
   api('GET','/api/admin/library?type='+type+'&q='+encodeURIComponent(q)).then(function(d){
     var docs=(d&&d.documents)||[];
@@ -2289,6 +2325,70 @@ function ceSearchPick(docId){
   });
 }
 function ceSend(btn){ musicSendFlow(CE.mid, btn, ceLoad); }
+
+// ---- Autres musiques (hors bulletin), 2026-12-05 ----
+// "Ajouter" reuses the search modal: pick the moment, then a song from the
+// catalog (brings its partition + audio) or a partition/audio straight from
+// the Library. Server: /api/admin/mass/music/extra.
+function ceExtraAddOpen(){
+  CE.pick={add:true};
+  document.getElementById('ce-search-title').textContent='Ajouter une musique (hors bulletin)';
+  var sel=document.getElementById('ce-search-moment');
+  sel.innerHTML=(CE.extraMoments||[]).map(function(m){
+    return '<option value="'+esc(m.key)+'">'+esc(m.label)+'</option>';
+  }).join('');
+  document.getElementById('ce-search-moment-row').style.display='';
+  document.getElementById('ce-search-q').value='';
+  document.getElementById('ce-search-modal').style.display='flex';
+  ceSearchRun();
+}
+function ceExtraSearch(q){
+  var enc=encodeURIComponent(q);
+  Promise.all([
+    api('GET','/api/admin/songs?q='+enc),
+    api('GET','/api/admin/library?type=score&q='+enc),
+    api('GET','/api/admin/library?type=recording&q='+enc)
+  ]).then(function(r){
+    if(!CE.pick||!CE.pick.add) return;
+    var songs=((r[0]&&r[0].songs)||[]).filter(function(s){ return s.has_partition||s.has_recording; }).slice(0,40);
+    var docs=((r[1]&&r[1].documents)||[]).concat((r[2]&&r[2].documents)||[]).slice(0,60);
+    var row=function(onclick, icon, title, meta){
+      return '<div class="pv-link" style="cursor:pointer;padding:7px 0;border-bottom:1px dashed #eee" onclick="'+onclick+'">'+
+        icon+' '+esc(title)+' <span style="color:#999">— '+esc(meta)+'</span></div>';
+    };
+    var html='';
+    if(songs.length) html+='<div class="lib-l" style="margin:8px 0 2px">Chants du catalogue</div>'+songs.map(function(s){
+      return row("ceExtraPick('song','"+s.id+"')",'🎵',s.title,(s.has_partition?'partition ':'')+(s.has_recording?'audio':''));
+    }).join('');
+    if(docs.length) html+='<div class="lib-l" style="margin:12px 0 2px">Bibliothèque</div>'+docs.map(function(doc){
+      return row("ceExtraPick('doc','"+doc.id+"')",doc.type==='recording'?'🔊':'📄',doc.title||doc.filename,
+        (doc.type==='recording'?'audio':'partition')+((doc.date||'')?' · '+(doc.date||'').slice(0,10):''));
+    }).join('');
+    document.getElementById('ce-search-results').innerHTML = html || '<p style="color:#888;padding:10px 0">Aucun résultat.</p>';
+  });
+}
+function ceExtraPick(kind, id){
+  var body={mass:CE.mid, action:'add', extra_moment:document.getElementById('ce-search-moment').value};
+  body[kind==='song'?'song_id':'doc_id']=id;
+  api('POST','/api/admin/mass/music/extra',body).then(function(d){
+    if(d&&d.status==='ok'){ ceSearchClose(); mbFlash('✓ musique ajoutée'); ceLoad(); }
+    else alert((d&&d.error)||'Erreur');
+  });
+}
+function ceExtraSetMoment(moment, key){
+  api('POST','/api/admin/mass/music/extra',{mass:CE.mid, action:'update', id:moment.slice(2), extra_moment:key}).then(function(d){
+    if(!(d&&d.status==='ok')) alert((d&&d.error)||'Erreur');
+    ceLoad();
+  });
+}
+function ceExtraRemove(moment, btn){
+  if(!confirm('Retirer cette musique de la messe ?')) return;
+  btn.disabled=true;
+  api('POST','/api/admin/mass/music/extra',{mass:CE.mid, action:'remove', id:moment.slice(2)}).then(function(d){
+    if(d&&d.status==='ok'){ mbFlash('✓ musique retirée'); ceLoad(); }
+    else { btn.disabled=false; alert((d&&d.error)||'Erreur'); }
+  });
+}
 
 // ---- dispatches ----
 var MB_DISP_STATUS={ pending:['neutral','À préparer'], draft:['warn','Brouillon prêt'], sent:['ok','Envoyé'] };
