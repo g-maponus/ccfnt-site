@@ -2309,9 +2309,14 @@ function ceSearchClose(){ document.getElementById('ce-search-modal').style.displ
 function ceSearchRun(){
   var q=document.getElementById('ce-search-q').value;
   if(CE.pick&&CE.pick.add){ ceExtraSearch(q); return; }
-  var type=CE.pick.kind==='partition' ? 'score' : 'recording';
-  api('GET','/api/admin/library?type='+type+'&q='+encodeURIComponent(q)).then(function(d){
-    var docs=(d&&d.documents)||[];
+  // A partition may be filed as "Partitions" (score) OR "Chants" (chant) in
+  // the Library -- e.g. Mann_Hou.pdf is a chant doc (2026-12-05) -- so the
+  // partition picker searches both.
+  var types=CE.pick.kind==='partition' ? ['score','chant'] : ['recording'];
+  Promise.all(types.map(function(t){
+    return api('GET','/api/admin/library?type='+t+'&q='+encodeURIComponent(q));
+  })).then(function(r){
+    var docs=[].concat.apply([], r.map(function(d){ return (d&&d.documents)||[]; }));
     document.getElementById('ce-search-results').innerHTML = docs.length ? docs.map(function(doc){
       return '<div class="pv-link" style="cursor:pointer;padding:7px 0;border-bottom:1px dashed #eee" onclick="ceSearchPick(\''+doc.id+'\')">'+
         esc(doc.title||doc.filename)+' <span style="color:#999">— '+esc((doc.date||'').slice(0,10))+'</span></div>';
@@ -2347,11 +2352,15 @@ function ceExtraSearch(q){
   Promise.all([
     api('GET','/api/admin/songs?q='+enc),
     api('GET','/api/admin/library?type=score&q='+enc),
+    api('GET','/api/admin/library?type=chant&q='+enc),
     api('GET','/api/admin/library?type=recording&q='+enc)
   ]).then(function(r){
     if(!CE.pick||!CE.pick.add) return;
     var songs=((r[0]&&r[0].songs)||[]).filter(function(s){ return s.has_partition||s.has_recording; }).slice(0,40);
-    var docs=((r[1]&&r[1].documents)||[]).concat((r[2]&&r[2].documents)||[]).slice(0,60);
+    // Partitions + Chants (both sheet music, see ceSearchRun) then audio; each
+    // capped so a long list of one type never hides the others.
+    var docs=((r[1]&&r[1].documents)||[]).concat((r[2]&&r[2].documents)||[]).slice(0,60)
+      .concat(((r[3]&&r[3].documents)||[]).slice(0,30));
     var row=function(onclick, icon, title, meta){
       return '<div class="pv-link" style="cursor:pointer;padding:7px 0;border-bottom:1px dashed #eee" onclick="'+onclick+'">'+
         icon+' '+esc(title)+' <span style="color:#999">— '+esc(meta)+'</span></div>';
