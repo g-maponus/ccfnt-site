@@ -3496,3 +3496,19 @@ a.ccfnt-signup-btn:hover,
   outline: 3px solid #fff;
   border-radius: 4px;
 }
+
+/* Citeaux Fund sidebar box (all pages with the sidebar), 2026-12-11 */
+#citeaux-fund-widget { --cf-ink:#13245a; --cf-gold:#86600f; --cf-sub:#555555; }
+[data-theme="dark"] #citeaux-fund-widget { --cf-ink:#ece4d2; --cf-gold:#e0ad2f; --cf-sub:#a8a29c; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #citeaux-fund-widget { --cf-ink:#ece4d2; --cf-gold:#e0ad2f; --cf-sub:#a8a29c; }
+}
+#citeaux-fund-widget .cf-link { display:block; text-align:center; text-decoration:none; border-radius:8px; padding:4px 0 2px; }
+#citeaux-fund-widget .cf-link:focus-visible { outline:2px solid var(--cf-gold); outline-offset:3px; }
+#citeaux-fund-widget .cf-emblem { display:block; width:150px; max-width:70%; height:auto; margin:0 auto; transition:transform .2s; }
+#citeaux-fund-widget .cf-link:hover .cf-emblem { transform:scale(1.03); }
+#citeaux-fund-widget .cf-name { display:block; margin-top:8px; font-family:Georgia,"Times New Roman",serif; font-weight:700; font-size:1.35em; letter-spacing:.03em; line-height:1.1; color:var(--cf-ink); }
+#citeaux-fund-widget .cf-heritage { display:block; margin-top:4px; font-family:Georgia,"Times New Roman",serif; font-size:.72em; font-weight:700; letter-spacing:.3em; color:var(--cf-gold); }
+#citeaux-fund-widget .cf-text { display:block; margin:8px 4px 0; font-size:.82em; line-height:1.4; color:var(--cf-sub); }
+#citeaux-fund-widget .cf-cta { display:block; min-height:44px; box-sizing:border-box; margin-top:10px; padding:11px 10px; border-radius:6px; background:#990000; color:#fff; font-size:.92em; font-weight:700; letter-spacing:.04em; transition:background .2s; }
+#citeaux-fund-widget .cf-link:hover .cf-cta { background:#c00; }
