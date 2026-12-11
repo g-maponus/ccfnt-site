@@ -1,7 +1,7 @@
 # CLAUDE.md — ccfnt.org website
 
-This repository is the public web root of **ccfnt.org**, the website of the Communauté Catholique
-Francophone du Nord du Texas (CCFNT): a small bilingual (French/English) Catholic community in the
+This repository is the public web root of **ccfnt.org**, the website of the Congrégation Catholique
+Francophone du Nord Texas (CCFNT): a small bilingual (French/English) Catholic community in the
 Dallas area. It is served as-is (static files, no build step). The owner is **@g-maponus** (G).
 
 ## How to work on a request

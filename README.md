@@ -1,6 +1,6 @@
 # ccfnt.org — website
 
-Static site of the **Communauté Catholique Francophone du Nord du Texas** (https://ccfnt.org).
+Static site of the **Congrégation Catholique Francophone du Nord Texas** (https://ccfnt.org).
 This repository contains only the public web root; it is served as-is.
 
 ## Rules for contributions
