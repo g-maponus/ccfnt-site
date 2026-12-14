@@ -436,7 +436,6 @@ input:checked + .slider:before { transform: translateX(18px); }
         font-size:.95em;font-family:inherit;resize:vertical"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:.8em;color:#888">
         <span id="smsb-count">0 / 480</span>
-        <span id="smsb-url-warn" style="color:#b33;font-weight:600" hidden>⚠️ Retirez le lien — les SMS avec URL sont refusés.</span>
       </div>
       <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
         <button class="btn btn-primary" id="btn-send-broadcast" style="width:auto;padding:8px 22px">Envoyer</button>
@@ -1663,19 +1662,14 @@ document.getElementById('btn-save-key').addEventListener('click', function() {
 
 // ---------- on-demand SMS broadcast ----------
 // Replaces the old J-offset auto-reminder (removed 2026-09-05 — it
-// duplicated the Préparation page's own community dispatch). Client-side
-// URL check is just an early warning so the sender isn't surprised by a
-// backend 400 -- /api/admin/sms/broadcast enforces the same rule for real
-// (Textbelt refuses to deliver a URL on an unverified key).
-var SMSB_URL_RE = /(https?:\/\/|www\.)|(\b[a-z0-9-]+\.(com|org|net|fr|io|co|info|biz|us|app)\b)/i;
+// duplicated the Préparation page's own community dispatch). Links are
+// allowed since 2026-12-14, when the Textbelt key was verified for URLs.
 var SMSB_MAX = 480;
 
 function smsbUpdate() {
   var text = document.getElementById('smsb-text').value;
   document.getElementById('smsb-count').textContent = text.length + ' / ' + SMSB_MAX;
-  var hasUrl = SMSB_URL_RE.test(text);
-  document.getElementById('smsb-url-warn').hidden = !hasUrl;
-  document.getElementById('btn-send-broadcast').disabled = !text.trim() || hasUrl || text.length > SMSB_MAX;
+  document.getElementById('btn-send-broadcast').disabled = !text.trim() || text.length > SMSB_MAX;
 }
 
 document.getElementById('smsb-text').addEventListener('input', smsbUpdate);
@@ -1686,7 +1680,6 @@ document.getElementById('btn-send-broadcast').addEventListener('click', function
   var message = textEl.value.trim();
   var msg = document.getElementById('smsb-result');
   if (!message) return;
-  if (SMSB_URL_RE.test(message)) { msg.className='save-msg error'; msg.textContent='Retirez le lien avant d\'envoyer.'; return; }
   if (!confirm('Envoyer ce message à tous les abonnés SMS actifs ?\n\n« ' + message + ' »')) return;
   var btn = this; btn.disabled = true; var label = btn.textContent; btn.textContent = 'Envoi…';
   api('POST', '/api/admin/sms/broadcast', {message: message}).then(function(d) {
