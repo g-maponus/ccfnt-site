@@ -1895,13 +1895,11 @@ function mbRenderAssets(){
   // here (the old "Mise en page" role + its Sabine hand-off drafts/deposit
   // workflow retired 2026-08-29 -- the system renders the real final PDF
   // itself now, see beOpen/beRender/beApprove); PZ approves it himself.
-  var b=a.bulletin;
-  var stageMap={pret_pour_approbation:['warn','PDF prêt — à approuver'],approuve:['ok','Approuvé'],impression:['ok','À l\'impression']};
-  var bs = stageMap[b.stage] || {vide:['neutral','À assembler'],en_cours:['warn','En cours'],pret:['ok','Contenu prêt'],approuve:['ok','Approuvé']}[b.status] || ['neutral',b.status];
-  cards.push(mbAssetCard('📄','Bulletin', mbChip(bs[0],bs[1]),
-    b.page_count ? (b.page_count+' page'+(b.page_count>1?'s':'')) : '',
-    '',
-    mbBtn('✏️ Éditer le bulletin','beOpen(MB.mid)','btn-primary')));
+  // 2026-12-21: the tile carries the whole bulletin lifecycle (Brouillon →
+  // Chants → PDF → Approuvé → Envoyé) and the send-to-printer action, because
+  // approving did NOT send it and nothing said so (12-20 never reached the
+  // Father). The "Impression" team row is gone: the Father always prints.
+  cards.push(mbBulletinCard(a.bulletin, a.chants, MB.plan.printers||[]));
   // Intentions
   var it=a.intentions, is=(it.status==='prete')?['ok','Prêtes']:['neutral','À préparer'];
   cards.push(mbAssetCard('🙏','Intentions', mbChip(is[0],is[1]),
@@ -1940,6 +1938,81 @@ function mbRenderAssets(){
     'Sono, matériel musique, ménage', roleName('cleaning_crew'),
     mbBtn('Voir l\'équipe','mbScrollTeam()')));
   cont.innerHTML=cards.join('');
+}
+// Bulletin state, in the order PZ goes through it. `key` drives the stepper.
+var MB_BULL_STEPS=[['brouillon','Brouillon'],['chants','Chants'],['pdf','PDF'],['approuve','Approuvé'],['envoye','Envoyé']];
+function mbBulletinState(b,ch){
+  var missing=['entree','communion','final'].filter(function(s){return !(ch&&ch[s]);});
+  if(b.stage==='impression') return {key:'envoye',tone:'ok',label:'Envoyé à l\'impression'};
+  if(b.stage==='approuve') return {key:'approuve',tone:'warn',label:'Approuvé — pas encore envoyé'};
+  if(b.stage==='pret_pour_approbation') return {key:'pdf',tone:'warn',label:'PDF prêt — à approuver'};
+  if(missing.length) return {key:'chants',tone:'warn',
+    label:'Chants manquants ('+missing.length+')'};
+  if(b.status==='pret') return {key:'pdf',tone:'info',label:'Contenu prêt — PDF à générer'};
+  if(b.status==='en_cours') return {key:'brouillon',tone:'warn',label:'Brouillon en cours'};
+  return {key:'brouillon',tone:'neutral',label:'Brouillon'};
+}
+// "Père X Y" -> "au Père X"; anyone else -> "à <prénom>"
+function mbPrinterTo(printers){
+  if(printers.length!==1) return 'à l\'impression';
+  var w=printers[0].split(' ');
+  return /^P[èe]re$/i.test(w[0]) ? 'au '+w.slice(0,2).join(' ') : 'à '+w[0];
+}
+function mbBulletinCard(b,ch,printers){
+  var st=mbBulletinState(b,ch);
+  var idx=MB_BULL_STEPS.map(function(x){return x[0];}).indexOf(st.key);
+  var stepper='<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:.72em;margin-top:2px">'+
+    MB_BULL_STEPS.map(function(x,i){
+      var done=i<idx||(i===idx&&st.key==='envoye'), cur=i===idx&&!done;
+      return '<span style="padding:1px 6px;border-radius:8px;'+
+        (done?'background:#eaf5ea;color:#2a7a2a':cur?'background:#fdf6e3;color:#8a6d00;font-weight:600':'color:#bbb')+
+        '">'+(done?'✓ ':'')+x[1]+'</span>';
+    }).join('')+'</div>';
+  var meta=stepper;
+  if(b.page_count) meta+='<div>'+b.page_count+' page'+(b.page_count>1?'s':'')+'</div>';
+  var ps=b.print_sent;
+  if(st.key==='envoye' && ps){
+    meta+='<div style="color:#2a7a2a">📤 Envoyé le '+esc(fmtDateTime(ps.at))+
+      ' à '+esc((ps.to||[]).join(', ')||'?')+'</div>';
+    meta+=b.print_acked_at
+      ? '<div style="color:#2a7a2a">✅ Reçu le '+esc(fmtDateTime(b.print_acked_at))+
+          (b.print_ack_message?' — <i>“'+esc(b.print_ack_message)+'”</i>':'')+'</div>'
+      : '<div style="color:#999">⏳ Réception pas encore confirmée</div>';
+  } else if(st.key==='envoye'){
+    meta+='<div style="color:#2a7a2a">📤 Envoyé à l\'impression</div>';
+  } else if(ps){
+    // re-edited after a send: what the printer has is an OLDER version
+    meta+='<div style="color:#b0700a">⚠️ Une version précédente a été envoyée le '+
+      esc(fmtDateTime(ps.at))+' — renvoyez après approbation.</div>';
+  }
+  if(st.key==='approuve' && !printers.length)
+    meta+='<div style="color:#b0700a">⚠️ Aucun imprimeur (Rôles & Contacts → Impression)</div>';
+  var acts=mbBtn('✏️ Éditer le bulletin','beOpen(MB.mid)', st.key==='approuve'?'btn-secondary':'btn-primary');
+  if(st.key==='approuve' && printers.length)
+    acts+=' '+mbBtn('🖨️ Envoyer '+esc(mbPrinterTo(printers)),'mbToPrint(MB.mid,this)','btn-primary');
+  if(st.key==='envoye' && printers.length)
+    acts+=' '+mbBtn('↻ Renvoyer','mbToPrint(MB.mid,this)','btn-secondary');
+  return mbAssetCard('📄','Bulletin', mbChip(st.tone,st.label), meta, '', acts);
+}
+// One send path for the tile and the editor drawer. Confirms first, then
+// says plainly who got it -- or that NOTHING went out.
+function mbToPrint(mid,btn,done){
+  var printers=(MB.plan&&MB.plan.printers)||[];
+  if(!confirm('Envoyer le bulletin final (PDF) '+mbPrinterTo(printers)+
+    (printers.length?' ('+printers.join(', ')+')':'')+' par email ?')) return;
+  if(btn){ btn.disabled=true; btn.textContent='… envoi'; }
+  api('POST','/api/admin/bulletin/to-print',{mass:mid}).then(function(d){
+    if(d&&d.status==='ok'){
+      var e=d.email||{sent:[],failed:[]};
+      var nm=function(x){return x.name||x.email||'';};
+      if(!e.sent.length) alert('⚠️ Bulletin NON ENVOYÉ'+(e.failed.length?' : '+
+        e.failed.map(function(x){return nm(x)+' ('+x.error+')';}).join(', '):'.'));
+      else if(e.failed.length) alert('⚠️ Envoyé à '+e.sent.map(nm).join(', ')+
+        '\nmais PAS à : '+e.failed.map(function(x){return nm(x)+' ('+x.error+')';}).join(', '));
+      else mbFlash('✓ Bulletin envoyé → '+e.sent.map(nm).join(', '));
+    } else alert('⚠️ Bulletin NON ENVOYÉ : '+((d&&d.error)||'Erreur'));
+    if(done) done(); else mbLoad(mid);
+  });
 }
 function mbRoleName(rid){ var t=(MB.plan.team||[]).filter(function(x){return x.role===rid;})[0]; return t?(t.label+' : '+t.names):''; }
 function mbScrollTeam(){ document.getElementById('mb-team').scrollIntoView({behavior:'smooth'}); }
@@ -2585,7 +2658,9 @@ function beRenderResult(){
     var html='<div style="color:#2a7a2a;font-size:.88em">✅ Bulletin approuvé.</div>';
     approveBtn.style.display='none';
     if(b.stage==='impression'){
-      html+='<div style="margin-top:6px">'+mbChip('ok','Transmis à l\'impression')+'</div>';
+      var ps=b.print_sent;
+      html+='<div style="margin-top:6px">'+mbChip('ok','Transmis à l\'impression')+
+        (ps?' <span style="font-size:.85em;color:#666">le '+esc(fmtDateTime(ps.at))+' à '+esc((ps.to||[]).join(', '))+'</span>':'')+'</div>';
       if(b.print_acked_at){
         html+='<div style="margin-top:6px;font-size:.85em;color:#2a7a2a;background:#eaf5ea;'+
           'border-radius:6px;padding:8px 12px">✅ Bulletin reçu pour impression le '+
@@ -2596,39 +2671,20 @@ function beRenderResult(){
         html+='<div style="margin-top:6px;font-size:.85em;color:#999">En attente de confirmation de réception.</div>';
       }
     } else {
-      // who PZ validated on "Impression" (2026-10-14: PZ's choice, not the
-      // printer's own acceptance) -- the email goes to exactly these people
-      var printTeam=(BE.plan.team||[]).filter(function(x){return x.role==='printing';})[0];
-      var printers=((printTeam&&printTeam.people)||[]).filter(function(p){return p.coming;});
-      if(printTeam && !printers.length){
-        html+='<div style="margin-top:8px;font-size:.85em;color:#8a6d00;background:#fdf6e3;'+
-          'border-radius:6px;padding:8px 12px">⚠️ Personne n\'est choisi pour l\'« Impression » '+
-          '— validez qui imprime dans l\'équipe (tableau de bord) avant d\'envoyer à l\'impression.</div>';
-      } else {
-        html+='<div style="margin-top:8px">'+mbBtn('🖨️ Envoyer à l\'impression','beToPrint()','btn-secondary')+
-          (printers.length?' <span style="font-size:.85em;color:#666">→ '+esc(printers.map(function(p){return p.name;}).join(', '))+'</span>':'')+'</div>';
-      }
+      // 2026-12-21: no "Impression" team gate any more -- the printer is
+      // always on (Rôles & Contacts → Impression); same send as the tile
+      var printers=BE.plan.printers||[];
+      html+=printers.length
+        ? '<div style="margin-top:8px">'+mbBtn('🖨️ Envoyer '+esc(mbPrinterTo(printers)),'beToPrint(this)','btn-primary')+'</div>'
+        : '<div style="margin-top:8px;font-size:.85em;color:#8a6d00;background:#fdf6e3;'+
+          'border-radius:6px;padding:8px 12px">⚠️ Aucun imprimeur — Rôles & Contacts → Impression.</div>';
     }
     box.innerHTML=html;
   } else {
     box.innerHTML=''; approveBtn.style.display='none';
   }
 }
-function beToPrint(){
-  api('POST','/api/admin/bulletin/to-print',{mass:BE.mid}).then(function(d){
-    if(d&&d.status==='ok'){
-      // who actually got the email (CC contact@ccfnt.org), or why not -- 2026-10-14
-      var e=d.email||{sent:[],failed:[]};
-      var nm=function(x){return x.name||x.email||'';};
-      if(e.failed&&e.failed.length) alert('⚠️ Email « bulletin à imprimer » NON envoyé à : '+
-        e.failed.map(function(x){return nm(x)+' ('+x.error+')';}).join(', ')+
-        (e.sent.length?'\nEnvoyé à : '+e.sent.map(nm).join(', '):''));
-      mbFlash(e.sent.length?'✓ envoyé à l\'impression → '+e.sent.map(nm).join(', '):'⚠️ envoyé à l\'impression, mais aucun email parti');
-      beLoad();
-    }
-    else alert((d&&d.error)||'Erreur');
-  });
-}
+function beToPrint(btn){ mbToPrint(BE.mid,btn,beLoad); }
 function beRender(){
   var btn=document.getElementById('be-render-btn');
   btn.disabled=true; btn.textContent='… génération';
