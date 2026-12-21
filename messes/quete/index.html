@@ -511,25 +511,34 @@
     var sections = '';
     var yearStats = [];
 
-    /* 2026 — from API */
-    if (api2026 && api2026.length) {
-      var rows2026 = api2026.map(function(m) {
-        var d = new Date(m.date + 'T00:00:00');
-        var future = d > today;
-        /* Label: strip year from API label e.g. "15 février 2026" → "15 février" */
-        var lbl = m.label.replace(/\s+\d{4}$/, '');
-        return { label: lbl, amount: m.quete, future: future };
-      });
-      var note2026 = 'Année en cours — objectif calculé sur messes déjà passées';
-      var past26 = rows2026.filter(function(r){ return !r.future; });
-      var known26 = past26.filter(function(r){ return r.amount != null; });
-      var act26 = known26.reduce(function(s,r){ return s+r.amount; }, 0);
-      yearStats.push({year:2026, actual:act26, goal:past26.length*GOAL_PER_MASS, pastCount:past26.length});
-      sections += renderYear(2026, rows2026, true, note2026);
-    }
+    /* API years — grouped by each mass's own year (2026-12-21: the API
+       returns every scheduled mass, so 2027 dates were landing in "2026").
+       Newest first; the current year is open; a future year shows only
+       "à venir" rows and stays out of the chart until a mass has passed. */
+    var thisYear = today.getFullYear();
+    var byYear = {};
+    (api2026 || []).forEach(function(m) {
+      var y = parseInt(String(m.date).slice(0, 4), 10);
+      var d = new Date(m.date + 'T00:00:00');
+      /* Label: strip year from API label e.g. "15 février 2026" → "15 février" */
+      (byYear[y] = byYear[y] || []).push({ label: m.label.replace(/\s+\d{4}$/, ''),
+                                           amount: m.quete, future: d > today });
+    });
+    var apiYears = Object.keys(byYear).map(Number).sort(function(a,b){ return b - a; });
+    apiYears.forEach(function(y) {
+      var rows = byYear[y];
+      var past = rows.filter(function(r){ return !r.future; });
+      var act = past.filter(function(r){ return r.amount != null; })
+                    .reduce(function(s,r){ return s+r.amount; }, 0);
+      var note = y === thisYear ? 'Année en cours — objectif calculé sur messes déjà passées'
+               : y > thisYear ? 'Année à venir' : '';
+      if (past.length) yearStats.push({year:y, actual:act, goal:past.length*GOAL_PER_MASS, pastCount:past.length});
+      sections += renderYear(y, rows, y === thisYear, note);
+    });
 
     /* Historical years */
     HIST.forEach(function(h, idx) {
+      if (byYear[h.year]) return;  /* the API already covers that year */
       var rows = h.masses.map(function(m) {
         return { label: m.label, amount: m.amount, future: false };
       });
