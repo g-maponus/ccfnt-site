@@ -320,14 +320,46 @@ body { font-family: Helvetica, Arial, sans-serif; background: #f5f0eb; color: #3
 .del-btn { background: none; border: none; cursor: pointer; color: #c0392b; font-size: 1.1em; padding: 2px 6px; border-radius: 3px; }
 .del-btn:hover { background: #fdf0f0; }
 
-/* ---- Events (recurring potlucks) ---- */
-.event-card { background: #fdf6ee; border: 1px solid #e8ddd0; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
-.event-card .event-id { font-size: .78em; color: #999; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
-.event-field-row { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
-.event-field { flex: 1; min-width: 180px; }
-.event-field label { font-size: .78em; color: #888; display: block; margin-bottom: 3px; }
-.event-field input { width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid #c9a87c; border-radius: 4px; font-size: .88em; }
-.event-field input:focus { outline: none; border-color: #990000; }
+/* ---- Événements + RSVP (2026-12-22) ---- */
+.ev-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ev-head h2 { border: none; margin: 0; padding: 0; }
+.btn.ev-new { width: auto; padding: 9px 18px; }
+.ev-help { font-size: .85em; color: #6b6259; margin-bottom: 16px; max-width: 70ch; line-height: 1.5; }
+.event-card { background: #fdf6ee; border: 1px solid #e8ddd0; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.ev-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ev-title { font-weight: 700; color: #3a1f00; font-size: 1.05em; }
+.ev-meta { font-size: .88em; color: #5f554b; margin-top: 4px; line-height: 1.5; }
+.ev-warn { font-size: .85em; color: #7a5200; margin-top: 6px; }
+.ev-pill { font-size: .78em; font-weight: 700; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+.ev-pill.open { background: #e3f2e3; color: #1f631f; }
+.ev-pill.closed { background: #fff0d1; color: #7a5200; }
+.ev-pill.draft { background: #e9edf1; color: #44505c; }
+.ev-pill.archived { background: #ece8e2; color: #5f574d; }
+.ev-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.ev-actions .btn, .ev-form .btn { width: auto; padding: 8px 14px; font-size: .85em; }
+.ev-form { background: #fff; border: 1px solid #c9a87c; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+.ev-form h3 { font-size: 1em; color: #3a1f00; margin-bottom: 12px; }
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ev-grid .wide { grid-column: 1 / -1; }
+.ev-grid label { font-size: .85em; font-weight: 600; color: #4a4037; display: block; }
+.ev-grid small { display: block; font-weight: 400; color: #6b6259; margin-top: 3px; }
+.ev-grid input, .ev-grid select { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border: 1px solid #c9a87c; border-radius: 4px; font: inherit; font-weight: 400; background: #fff; }
+.ev-grid input:focus, .ev-grid select:focus { outline: 2px solid #990000; outline-offset: 1px; }
+.ev-msg { font-size: .85em; margin-top: 10px; min-height: 1.2em; color: #990000; }
+.ev-msg:empty { display: none; }
+.ev-archives { margin-top: 20px; border-top: 1px solid #e8ddd0; padding-top: 6px; }
+.ev-archives summary { cursor: pointer; padding: 10px 0; font-weight: 700; color: #5f554b; }
+.ev-archives details { border: 1px solid #e8ddd0; border-radius: 8px; padding: 0 14px; margin-bottom: 10px; }
+.ev-archives details[open] { padding-bottom: 14px; }
+.rsvp-event { margin-bottom: 28px; }
+.rsvp-event .stat-row { gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.rsvp-event .stat { flex: none; padding: 8px 18px; }
+.rsvp-event .stat .num { font-size: 1.3em; }
+.rsvp-event .stat.todo .num { color: #7a5200; }
+.rsvp-brings { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 28px; margin: 0 0 14px; font-size: .88em; }
+.rsvp-brings h4 { color: #3a1f00; margin-bottom: 4px; }
+.rsvp-brings ul { margin: 0 0 8px 18px; line-height: 1.6; }
+.rsvp-brings span { color: #6b6259; }
 
 #spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ccc; border-top-color: #990000; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-left: 6px; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -490,24 +522,17 @@ input:checked + .slider:before { transform: translateX(18px); }
   <!-- Events tab -->
   <div class="tab-panel" id="tab-events">
     <div class="card">
-      <h2>Les 3 rencontres annuelles</h2>
-      <p style="font-size:.83em;color:#888;margin-bottom:14px">
-        Rentrée (sept/oct), Chandeleur (février), fin d'année scolaire (mai/juin) — voir
-        <code>/communaute/rencontres/</code>. Le <strong>Slug RSVP</strong> est l'identifiant utilisé
-        dans le lien <code>/rsvp/?event=…</code> envoyé par courriel : mettez-le à jour chaque année
-        avec la nouvelle occasion.
-      </p>
-      <p style="font-size:.83em;background:#fdf0f0;color:#990000;border-left:3px solid #990000;padding:8px 12px;margin-bottom:14px;border-radius:4px">
-        ⚠️ <strong>Où</strong> est <strong>public</strong> — utilisé dans les emails/rappels envoyés à
-        toute la communauté (ne jamais y mettre l'adresse complète, juste « chez Untel »).
-        <strong>Adresse</strong> est <strong>privée</strong> — envoyée uniquement dans la confirmation
-        RSVP, une fois la réponse approuvée dans l'onglet 🙋 RSVP.
-      </p>
-      <div id="events-list"></div>
-      <div class="save-row">
-        <button class="btn btn-primary" id="btn-save-events" style="width:auto;padding:9px 24px">Enregistrer</button>
-        <span class="save-msg" id="events-save-msg"></span>
+      <div class="ev-head">
+        <h2>Événements</h2>
+        <button type="button" class="btn btn-primary ev-new" id="btn-new-event">+ Nouvel événement</button>
       </div>
+      <p class="ev-help">
+        Un événement <strong>ouvert</strong> accepte les réponses et apparaît, avec son bouton RSVP, dans
+        le courriel J‑15 de la messe. Il se ferme après la date limite et s'archive le lendemain de
+        l'événement ; ses réponses sont conservées.
+      </p>
+      <div id="event-new-form"></div>
+      <div id="events-list"><p class="no-subs">Chargement…</p></div>
     </div>
   </div>
 
@@ -515,17 +540,15 @@ input:checked + .slider:before { transform: translateX(18px); }
   <div class="tab-panel" id="tab-rsvp">
     <div class="card">
       <h2>Réponses RSVP</h2>
-      <p style="font-size:.83em;color:#888;margin-bottom:14px">
-        Réponses envoyées depuis les pages <code>/rsvp/?event=…</code> liées dans les courriels.
-        Chaque réponse reçoit d'abord un accusé de réception <strong>sans l'adresse</strong> ; approuvez
-        une entrée « ⏳ En attente » pour lui envoyer l'adresse (anti-spam / vérification).
+      <p class="ev-help">
+        Chaque réponse reçoit d'abord un accusé de réception <strong>sans l'adresse</strong>.
+        Approuvez-la pour lui envoyer l'adresse.
       </p>
       <div id="rsvp-list-wrap">
         <p class="no-subs">Chargement…</p>
       </div>
-
       <details style="margin-top:18px;border:1px solid #e6dcc9;border-radius:9px;padding:0 14px">
-        <summary style="cursor:pointer;padding:12px 0;font-weight:600;color:#8E1B26">➕ Ajouter une réponse manuellement</summary>
+        <summary style="cursor:pointer;padding:12px 0;font-weight:600;color:#8E1B26">Ajouter une réponse manuellement</summary>
         <div style="padding:6px 0 16px">
           <p style="font-size:.82em;color:#666;margin:0 0 12px">
             Pour une réponse reçue hors du formulaire (appel, texto, e-mail direct). Envoie
@@ -556,6 +579,7 @@ input:checked + .slider:before { transform: translateX(18px); }
           <div id="rsvp-manual-result" style="margin-top:10px;font-size:.85em"></div>
         </div>
       </details>
+      <div id="rsvp-archives"></div>
     </div>
   </div>
 
@@ -1046,7 +1070,7 @@ function applyRole() {
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
   if (!libOnly) {   // full admin: hydrate every tab
     loadSubscribers(); loadMasses(); loadBalance(); loadConfig();
-    loadNtfy(); loadEvents(); loadRsvps(); loadPrep(); loadAiConfig();
+    loadNtfy(); loadEventsAndRsvps(); loadPrep(); loadAiConfig();
   }
   // landing tab: library for library-only users or a deep-linked document, else Préparation
   var landing = (libOnly || PENDING_DOC) ? 'library' : 'prep';
@@ -1309,12 +1333,159 @@ function reactivateSub(phone) {
   });
 }
 
-// ---------- rsvp ----------
-function eventTitle(slug) {
-  var ev = events.find(function(e){ return e.rsvp_slug === slug; });
-  return ev ? ev.title + ' (' + slug + ')' : slug;
+// ---------- événements + rsvp (rebuilt 2026-12-22) ----------
+// The server decides the status (open/closed/archived, from the dates) — see
+// event_status() in subscribe.py. This page only displays it.
+var rsvps = [];
+var EV_STATUS = {draft: 'Brouillon', open: 'Ouvert', closed: 'Fermé', archived: 'Archivé'};
+var RSVP_BASE = 'https://www.ccfnt.org/rsvp/?event=';
+
+function evBySlug(slug) { return events.find(function(e){ return e.rsvp_slug === slug; }); }
+function evPill(ev) { return '<span class="ev-pill ' + ev.status + '">' + (EV_STATUS[ev.status] || esc(ev.status)) + '</span>'; }
+function evWhen(ev) { return ev.when_fr || ev.when_label || ''; }
+function evYear(ev) { return (ev.day || '').slice(0, 4); }
+function evByDay(a, b) { return (a.day || '9999') < (b.day || '9999') ? -1 : 1; }
+function evBtn(act, slug, label, cls) {
+  return '<button type="button" class="btn ' + (cls || 'btn-secondary') + '" data-ev-act="' + act + '" data-slug="' + esc(slug) + '">' + label + '</button>';
+}
+function isDenied(r) { return r.approval_status === 'denied'; }
+function isPendingRsvp(r) { return r.approval_status === 'pending'; }
+function rsvpsFor(slug) { return rsvps.filter(function(r){ return r.event === slug; }); }
+function headcount(rows) {
+  return rows.reduce(function(n, r){ return n + (isDenied(r) ? 0 : (r.headcount || 1)); }, 0);
+}
+function answers(rows) { return rows.filter(function(r){ return !isDenied(r); }).length; }   // refused ones don't count
+function plural(n, word) { return n + ' ' + word + (n > 1 ? 's' : ''); }
+
+function loadRsvps() { return loadEventsAndRsvps(); }
+function loadEventsAndRsvps() {   // both tabs need both lists
+  return Promise.all([api('GET', '/api/events'), api('GET', '/api/admin/rsvps')]).then(function(d) {
+    if (d[1].error) { logout(); return; }
+    events = d[0] || [];
+    rsvps = d[1].rsvps || [];
+    renderEvents(); renderRsvps(); fillRsvpManualEventSelect();
+  }).catch(function() {
+    ['events-list', 'rsvp-list-wrap'].forEach(function(id) {
+      document.getElementById(id).innerHTML = '<p class="no-subs">Chargement impossible. Rechargez la page.</p>';
+    });
+  });
 }
 
+// --- Événements tab ---
+function renderEvents() {
+  var current = events.filter(function(e){ return e.status !== 'archived'; }).sort(evByDay);
+  var past = events.filter(function(e){ return e.status === 'archived'; }).sort(evByDay).reverse();
+  var html = current.map(eventCard).join('') || '<p class="no-subs">Aucun événement à venir. Créez-en un, ou repartez d\'un événement passé.</p>';
+  if (past.length) {
+    html += '<details class="ev-archives"><summary>Événements passés (' + past.length + ')</summary>' + past.map(eventCard).join('') + '</details>';
+  }
+  document.getElementById('events-list').innerHTML = html;
+}
+
+function eventCard(ev) {
+  var slug = ev.rsvp_slug, rows = rsvpsFor(slug), a = [];
+  if (ev.status === 'draft') a.push(evBtn('open', slug, 'Ouvrir les RSVP', 'btn-primary'));
+  if (ev.status === 'open') a.push(evBtn('copy', slug, 'Copier le lien RSVP', 'btn-primary'));
+  if (ev.status !== 'archived') a.push(evBtn('edit', slug, 'Modifier'));
+  if (ev.status === 'open') a.push(evBtn('close', slug, 'Fermer les RSVP'));
+  if (ev.status === 'closed') a.push(evBtn('open', slug, 'Rouvrir les RSVP'));
+  if (ev.status === 'archived') a.push(evBtn('clone', slug, 'Nouvelle édition'));
+  if (ev.status === 'draft' && !rows.length) a.push(evBtn('delete', slug, 'Supprimer'));
+  return '<div class="event-card" data-card="' + esc(slug) + '">' +
+    '<div class="ev-top"><div class="ev-title">' + esc(ev.title) + '</div>' + evPill(ev) + '</div>' +
+    '<div class="ev-meta">' + esc(evWhen(ev)) + (evYear(ev) ? ' (' + evYear(ev) + ')' : '') +
+      (ev.location ? '<br>' + esc(ev.location) : '') +
+      (ev.deadline_fr ? '<br>Réponses jusqu\'au ' + esc(ev.deadline_fr.toLowerCase()) : '') +
+      (rows.length ? '<br>' + plural(answers(rows), 'réponse') + ', ' + plural(headcount(rows), 'personne') : '') + '</div>' +
+    (ev.day ? '' : '<div class="ev-warn">Date non renseignée : cet événement ne se fermera pas tout seul. Cliquez sur « Modifier » pour l\'indiquer.</div>') +
+    '<div class="ev-actions">' + a.join('') + '</div><div class="ev-msg" role="status"></div></div>';
+}
+
+function eventForm(ev, slug, heading) {
+  function field(key, label, type, hint, cls, extra) {
+    return '<label class="' + (cls || '') + '">' + label +
+      '<input name="' + key + '" type="' + type + '" value="' + esc(ev[key] || '') + '" ' + (extra || '') + '>' +
+      (hint ? '<small>' + hint + '</small>' : '') + '</label>';
+  }
+  var st = ev.status_set || ev.status || 'draft';
+  return '<form class="ev-form" data-slug="' + esc(slug || '') + '" data-id="' + esc(ev.id || '') + '" data-banner="' + esc(ev.banner || '') + '" novalidate>' +
+    '<h3>' + esc(heading) + '</h3><div class="ev-grid">' +
+    field('title', 'Titre', 'text', '', 'wide', 'required maxlength="120"') +
+    field('event_date', 'Date', 'date') +
+    field('start_time', 'Heure de début', 'time') +
+    field('rsvp_deadline', 'Répondre au plus tard le', 'date', 'Facultatif. Les RSVP se ferment le lendemain.') +
+    field('location', 'Lieu public', 'text', 'Visible par tous : « chez Untel », sans adresse.', 'wide') +
+    field('address', '🔒 Adresse privée', 'text', 'Envoyée seulement aux RSVP approuvés.', 'wide') +
+    field('notes', 'Remarque', 'text', 'Visible par tous. Ex. « Adultes seulement ».', 'wide') +
+    '<label>Statut<select name="status">' + ['draft', 'open', 'closed', 'archived'].map(function(s) {
+      return '<option value="' + s + '"' + (s === st ? ' selected' : '') + '>' + EV_STATUS[s] + '</option>';
+    }).join('') + '</select></label></div>' +
+    '<div class="ev-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>' +
+    '<button type="button" class="btn btn-secondary" data-ev-act="cancel">Annuler</button></div>' +
+    '<div class="ev-msg" role="alert"></div></form>';
+}
+function showNewEventForm(ev, heading) {
+  var box = document.getElementById('event-new-form');
+  box.innerHTML = eventForm(ev, null, heading);
+  box.scrollIntoView({block: 'nearest'});
+  box.querySelector(ev.title ? '[name=event_date]' : '[name=title]').focus();
+}
+document.getElementById('btn-new-event').addEventListener('click', function() {
+  showNewEventForm({status: 'draft', start_time: '19:00'}, 'Nouvel événement');
+});
+
+function saveEvent(slug, ev, msg) {
+  return api('POST', '/api/admin/events/save', {slug: slug || null, event: ev}).then(function(d) {
+    if (d.status !== 'ok') { msg.textContent = d.error || 'Enregistrement impossible.'; return false; }
+    return loadEventsAndRsvps().then(function(){ return true; });
+  }).catch(function(){ msg.textContent = 'Erreur réseau. Réessayez.'; return false; });
+}
+
+document.getElementById('tab-events').addEventListener('submit', function(e) {
+  var form = e.target.closest('.ev-form'); if (!form) return;
+  e.preventDefault();
+  var ev = {id: form.dataset.id, banner: form.dataset.banner}, btn = form.querySelector('[type=submit]');
+  form.querySelectorAll('[name]').forEach(function(i){ ev[i.name] = i.value; });
+  btn.disabled = true;
+  saveEvent(form.dataset.slug, ev, form.querySelector('.ev-msg')).then(function(ok) {
+    btn.disabled = false;
+    if (ok && !form.dataset.slug) document.getElementById('event-new-form').innerHTML = '';
+  });
+});
+
+document.getElementById('dashboard').addEventListener('click', function(e) {
+  var b = e.target.closest('[data-ev-act]'); if (!b) return;
+  var act = b.dataset.evAct, slug = b.dataset.slug, ev = evBySlug(slug);
+  if (act === 'cancel') {
+    if (b.closest('#event-new-form')) document.getElementById('event-new-form').innerHTML = '';
+    else renderEvents();
+    return;
+  }
+  if (act === 'csv') { exportRsvps(slug); return; }
+  if (!ev) return;
+  var card = b.closest('.event-card, .rsvp-event'), msg = card.querySelector('.ev-msg');
+  if (act === 'copy') {
+    var link = RSVP_BASE + encodeURIComponent(slug), old = b.textContent;
+    navigator.clipboard.writeText(link).then(function() {
+      b.textContent = 'Lien copié';
+      setTimeout(function(){ b.textContent = old; }, 2500);
+    }).catch(function(){ msg.textContent = link; });
+  } else if (act === 'edit') {
+    card.outerHTML = eventForm(ev, slug, 'Modifier : ' + ev.title);
+  } else if (act === 'clone') {
+    showNewEventForm({id: ev.id, banner: ev.banner, title: ev.title, start_time: ev.start_time || '19:00',
+      location: ev.location, address: ev.address, notes: ev.notes, status: 'draft'}, 'Nouvelle édition : ' + ev.title);
+  } else if (act === 'open' || act === 'close') {
+    saveEvent(slug, Object.assign({}, ev, {status: act === 'open' ? 'open' : 'closed'}), msg);
+  } else if (act === 'delete') {
+    if (!confirm('Supprimer le brouillon « ' + ev.title + ' » ?')) return;
+    api('POST', '/api/admin/events/delete', {slug: slug}).then(function(d) {
+      if (d.status === 'ok') loadEventsAndRsvps(); else msg.textContent = d.error || 'Erreur';
+    });
+  }
+});
+
+// --- RSVP tab ---
 function rsvpSentBadge(status, method, sentLabel) {
   if (status === 'sent') {
     var via = method === 'sms' ? 'SMS' : 'email';
@@ -1334,61 +1505,92 @@ function rsvpApprovalBadge(r) {
   return '<span style="font-size:.78em;background:#eaf5ea;color:#2a7a2a;padding:2px 7px;border-radius:10px;white-space:nowrap">✅ Approuvé</span>';
 }
 
-function loadRsvps() {
-  api('GET', '/api/admin/rsvps').then(function(d) {
-    if (d.error) { logout(); return; }
-    var wrap = document.getElementById('rsvp-list-wrap');
-    var rsvps = d.rsvps || [];
-    if (!rsvps.length) {
-      wrap.innerHTML = '<p class="no-subs">Aucune réponse pour l\'instant.</p>';
-      return;
+function renderRsvps() {
+  var current = events.filter(function(e){ return e.status === 'open' || e.status === 'closed'; }).sort(evByDay);
+  var past = events.filter(function(e){ return e.status === 'archived' && rsvpsFor(e.rsvp_slug).length; }).sort(evByDay).reverse();
+  // Responses whose event no longer exists: keep them visible rather than lose them.
+  rsvps.forEach(function(r) {
+    if (!evBySlug(r.event) && !past.some(function(e){ return e.rsvp_slug === r.event; })) {
+      past.push({rsvp_slug: r.event, title: r.event, status: 'archived', orphan: true});
     }
-    var byEvent = {};
-    rsvps.forEach(function(r) {
-      (byEvent[r.event] = byEvent[r.event] || []).push(r);
-    });
-    var html = '';
-    Object.keys(byEvent).sort().forEach(function(event) {
-      var rows = byEvent[event];
-      var total = rows.reduce(function(sum, r){ return sum + (r.headcount || 1); }, 0);
-      var pendingCount = rows.filter(function(r){ return (r.approval_status || 'approved') === 'pending'; }).length;
-      html += '<div style="margin-bottom:22px">' +
-        '<div class="stat-row" style="margin-bottom:10px">' +
-          '<div class="stat" style="flex:none;padding:8px 18px"><div class="num" style="font-size:1.3em">' + rows.length + '</div><div class="lbl">Réponses</div></div>' +
-          '<div class="stat" style="flex:none;padding:8px 18px"><div class="num" style="font-size:1.3em">' + total + '</div><div class="lbl">Personnes</div></div>' +
-          (pendingCount ? '<div class="stat" style="flex:none;padding:8px 18px"><div class="num" style="font-size:1.3em;color:#8a6400">' + pendingCount + '</div><div class="lbl">⏳ À approuver</div></div>' : '') +
-          '<div style="flex:1;display:flex;align-items:center;font-weight:700;color:#3a1f00">' + esc(eventTitle(event)) + '</div>' +
-        '</div>' +
-        '<div style="overflow-x:auto"><table class="sub-table"><thead><tr>' +
-        '<th>Nom</th><th>Pers.</th><th>Contact</th><th>🍽️ Plat</th><th>🥤 Boisson</th><th>Reçu le</th><th>Statut</th><th>Accusé</th><th>Adresse</th><th></th>' +
-        '</tr></thead><tbody>';
-      // Pending entries surface first — that's the actionable queue.
-      rows.sort(function(a,b){
-        var pa = (a.approval_status || 'approved') === 'pending', pb = (b.approval_status || 'approved') === 'pending';
-        if (pa !== pb) return pa ? -1 : 1;
-        return a.submitted_at < b.submitted_at ? -1 : 1;
-      });
-      rows.forEach(function(r) {
-        var isPending = (r.approval_status || 'approved') === 'pending';
-        var actions = isPending
-          ? '<button class="btn" style="background:#2a7a2a;color:#fff" onclick="approveRsvp(\'' + esc(r.id) + '\')">✅ Approuver</button> ' +
-            '<button class="btn btn-danger" onclick="denyRsvp(\'' + esc(r.id) + '\')">🚫 Refuser</button>'
-          : '<button class="btn btn-danger" onclick="removeRsvp(\'' + esc(r.id) + '\')">Retirer</button>';
-        html += '<tr><td>' + esc(r.name) + '</td>' +
-          '<td>' + (r.headcount || 1) + '</td>' +
-          '<td>' + esc(formatPhone(r.contact)) + '</td>' +
-          '<td>' + (r.food ? esc(r.food) : '<span style="color:#bbb">—</span>') + '</td>' +
-          '<td>' + (r.beverage ? esc(r.beverage) : '<span style="color:#bbb">—</span>') + '</td>' +
-          '<td>' + esc(fmtCentral(r.submitted_at)) + '</td>' +
-          '<td>' + rsvpApprovalBadge(r) + '</td>' +
-          '<td>' + rsvpSentBadge(r.ack_status, r.ack_method, 'Envoyé') + '</td>' +
-          '<td>' + rsvpSentBadge(r.reply_status, r.reply_method, 'Envoyée') + '</td>' +
-          '<td style="white-space:nowrap">' + actions + '</td></tr>';
-      });
-      html += '</tbody></table></div></div>';
-    });
-    wrap.innerHTML = html;
-  }).catch(function(){ logout(); });
+  });
+  document.getElementById('rsvp-list-wrap').innerHTML = current.map(function(ev) {
+    var rows = rsvpsFor(ev.rsvp_slug);
+    return '<section class="rsvp-event"><div class="ev-top"><div><div class="ev-title">' + esc(ev.title) + '</div>' +
+      '<div class="ev-meta">' + esc(evWhen(ev)) + (ev.deadline_fr ? ' · réponses jusqu\'au ' + esc(ev.deadline_fr.toLowerCase()) : '') + '</div></div>' + evPill(ev) + '</div>' +
+      (rows.length ? rsvpStats(rows) + rsvpBrings(rows) + rsvpTable(rows, false)
+                   : '<p class="no-subs">Aucune réponse pour l\'instant.</p>') +
+      '<div class="ev-actions">' + (ev.status === 'open' ? evBtn('copy', ev.rsvp_slug, 'Copier le lien RSVP') : '') +
+      (rows.length ? evBtn('csv', ev.rsvp_slug, 'Exporter en CSV') : '') + '</div><div class="ev-msg" role="status"></div></section>';
+  }).join('') || '<p class="no-subs">Aucun événement ouvert. Ouvrez-en un dans l\'onglet Événements.</p>';
+
+  document.getElementById('rsvp-archives').innerHTML = !past.length ? '' :
+    '<div class="ev-archives"><h2>Archives</h2>' + past.map(function(ev) {
+      var rows = rsvpsFor(ev.rsvp_slug);
+      return '<details><summary>' + esc(ev.title) + (evYear(ev) ? ' ' + evYear(ev) : '') + ' : ' +
+        plural(answers(rows), 'réponse') + ', ' + plural(headcount(rows), 'personne') + '</summary>' +
+        rsvpTable(rows, !ev.orphan) + '<div class="ev-actions">' + evBtn('csv', ev.rsvp_slug, 'Exporter en CSV') + '</div></details>';
+    }).join('') + '</div>';
+}
+
+function rsvpStats(rows) {
+  var todo = rows.filter(isPendingRsvp).length;
+  function stat(n, label, cls) { return '<div class="stat ' + (cls || '') + '"><div class="num">' + n + '</div><div class="lbl">' + label + '</div></div>'; }
+  return '<div class="stat-row">' + stat(answers(rows), 'Réponses') + stat(headcount(rows), 'Personnes') +
+    (todo ? stat(todo, 'À approuver', 'todo') : '') + '</div>';
+}
+
+function rsvpBrings(rows) {
+  function list(key, label) {
+    var items = rows.filter(function(r){ return r[key] && !isDenied(r); });
+    return '<div><h4>' + label + '</h4>' + (items.length ? '<ul>' + items.map(function(r) {
+      return '<li>' + esc(r[key]) + ' <span>(' + esc(r.name) + ')</span></li>';
+    }).join('') + '</ul>' : '<span>Rien d\'annoncé</span>') + '</div>';
+  }
+  return '<div class="rsvp-brings">' + list('food', '🍽️ Plats') + list('beverage', '🥤 Boissons') + '</div>';
+}
+
+function rsvpTable(rows, readOnly) {
+  // Pending entries surface first — that's the actionable queue.
+  rows = rows.slice().sort(function(a, b) {
+    if (isPendingRsvp(a) !== isPendingRsvp(b)) return isPendingRsvp(a) ? -1 : 1;
+    return a.submitted_at < b.submitted_at ? -1 : 1;
+  });
+  var dash = '<span style="color:#bbb">—</span>';
+  return '<div style="overflow-x:auto"><table class="sub-table"><thead><tr>' +
+    '<th>Nom</th><th>Pers.</th><th>Contact</th><th>Plat</th><th>Boisson</th><th>Reçu le</th><th>Statut</th><th>Accusé</th><th>Adresse</th>' +
+    (readOnly ? '' : '<th></th>') + '</tr></thead><tbody>' + rows.map(function(r) {
+      var actions = isPendingRsvp(r)
+        ? '<button class="btn" style="background:#2a7a2a;color:#fff" onclick="approveRsvp(\'' + esc(r.id) + '\')">✅ Approuver</button> ' +
+          '<button class="btn btn-danger" onclick="denyRsvp(\'' + esc(r.id) + '\')">🚫 Refuser</button>'
+        : '<button class="btn btn-danger" onclick="removeRsvp(\'' + esc(r.id) + '\')">Retirer</button>';
+      return '<tr><td>' + esc(r.name) + '</td><td>' + (r.headcount || 1) + '</td>' +
+        '<td>' + esc(formatPhone(r.contact)) + '</td>' +
+        '<td>' + (r.food ? esc(r.food) : dash) + '</td><td>' + (r.beverage ? esc(r.beverage) : dash) + '</td>' +
+        '<td>' + esc(fmtCentral(r.submitted_at)) + '</td><td>' + rsvpApprovalBadge(r) + '</td>' +
+        '<td>' + rsvpSentBadge(r.ack_status, r.ack_method, 'Envoyé') + '</td>' +
+        '<td>' + rsvpSentBadge(r.reply_status, r.reply_method, 'Envoyée') + '</td>' +
+        (readOnly ? '' : '<td style="white-space:nowrap">' + actions + '</td>') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+function csvCell(v) {
+  v = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   // typed by the public: never let a spreadsheet run it
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+function exportRsvps(slug) {
+  var label = {pending: 'En attente', approved: 'Approuvé', denied: 'Refusé'};
+  var lines = [['Nom', 'Personnes', 'Contact', 'Plat', 'Boisson', 'Reçu le', 'Statut']].concat(rsvpsFor(slug).map(function(r) {
+    return [r.name, r.headcount || 1, String(formatPhone(r.contact) || '').replace(/^\+1 /, ''), r.food, r.beverage,
+            fmtCentral(r.submitted_at), label[r.approval_status || 'approved']];
+  }));
+  var csv = '\ufeff' + lines.map(function(l){ return l.map(csvCell).join(','); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  a.download = 'rsvp-' + slug + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
 }
 
 function approveRsvp(id) {
@@ -1422,8 +1624,8 @@ function removeRsvp(id) {
 function fillRsvpManualEventSelect() {
   var sel = document.getElementById('rsvp-manual-event');
   if (!sel) return;
-  sel.innerHTML = events.map(function(e){
-    return '<option value="' + esc(e.rsvp_slug) + '">' + esc(e.title) + ' (' + esc(e.rsvp_slug) + ')</option>';
+  sel.innerHTML = events.filter(function(e){ return e.status === 'open' || e.status === 'closed'; }).sort(evByDay).map(function(e){
+    return '<option value="' + esc(e.rsvp_slug) + '">' + esc(e.title) + (evYear(e) ? ' ' + evYear(e) : '') + '</option>';
   }).join('');
 }
 function addRsvpManual(btn) {
@@ -1454,60 +1656,6 @@ function addRsvpManual(btn) {
     }
   });
 }
-
-// ---------- events (3 recurring potlucks) ----------
-function loadEvents() {
-  api('GET', '/api/events').then(function(data) {
-    events = data || [];
-    fillRsvpManualEventSelect();
-    renderEvents();
-  });
-}
-
-function renderEvents() {
-  var ROWS = [
-    [{key: 'title', label: 'Titre'}, {key: 'rsvp_slug', label: 'Slug RSVP (dans le lien /rsvp/?event=…)'}],
-    [{key: 'when_label', label: 'Quand'}, {key: 'location', label: 'Où (public — pas d\'adresse complète)'}],
-    [{key: 'address', label: '🔒 Adresse (privée — RSVP approuvés uniquement)'}, {key: 'notes', label: 'Notes'}],
-  ];
-  var html = '';
-  events.forEach(function(ev, i) {
-    html += '<div class="event-card" data-idx="' + i + '">' +
-      '<div class="event-id">' + esc(ev.id || '') + '</div>';
-    ROWS.forEach(function(fields) {
-      var row = '<div class="event-field-row">';
-      fields.forEach(function(f) {
-        row += '<div class="event-field"><label>' + f.label + '</label>' +
-          '<input type="text" value="' + esc(ev[f.key] || '') + '" data-field="' + f.key + '" data-idx="' + i + '"></div>';
-      });
-      row += '</div>';
-      html += row;
-    });
-    html += '</div>';
-  });
-  var el = document.getElementById('events-list');
-  el.innerHTML = html || '<p class="no-subs">Aucun événement configuré.</p>';
-  el.querySelectorAll('input').forEach(function(inp) {
-    inp.addEventListener('input', function() {
-      var idx = parseInt(inp.dataset.idx);
-      events[idx][inp.dataset.field] = inp.value;
-    });
-  });
-}
-
-document.getElementById('btn-save-events').addEventListener('click', function() {
-  var msg = document.getElementById('events-save-msg');
-  msg.className = 'save-msg'; msg.textContent = 'Enregistrement…';
-  api('POST', '/api/admin/events', events).then(function(d) {
-    if (d.status === 'ok') {
-      msg.textContent = '✓ Enregistré (' + d.count + ' événements)';
-      setTimeout(function(){ msg.textContent=''; }, 4000);
-    } else {
-      msg.className = 'save-msg error';
-      msg.textContent = d.error || 'Erreur';
-    }
-  });
-});
 
 // ---------- masses ----------
 function loadMasses() {
@@ -3546,7 +3694,8 @@ var LOG_META = {
   skipped:{i:'⏭️',l:'Tâche sautée'}, reopened:{i:'↺',l:'Tâche rouverte'},
   mass_instantiated:{i:'🆕',l:'Messe initialisée'}, status_change:{i:'🔄',l:'Changement de statut'},
   run_complete:{i:'⚙️',l:'Cron exécuté'},
-  rsvp_approved:{i:'✅',l:'RSVP approuvée'}, rsvp_denied:{i:'🚫',l:'RSVP refusée'},
+  rsvp_approved:{i:'✅',l:'RSVP approuvée'}, rsvp_denied:{i:'🚫',l:'RSVP refusée'}, rsvp_removed:{i:'🗑',l:'RSVP retirée'},
+  event_saved:{i:'🗓️',l:'Événement enregistré'}, event_deleted:{i:'🗑',l:'Brouillon d\'événement supprimé'},
   rsvp_auto_subscribed:{i:'📲',l:'Abonné SMS ajouté (via RSVP)'},
   sub_requested:{i:'⏳',l:'Demande d\'abonnement SMS'}, sub_approved:{i:'✅',l:'Abonné SMS approuvé'},
   sub_refused:{i:'🚫',l:'Demande SMS refusée'},
@@ -3561,7 +3710,8 @@ function logDetail(e){
   if(t==='person_saved') return e.name || e.person || '';
   if(t==='role_assigned') return e.role || '';
   if(t.indexOf('draft')===0) return (e.task||'') + (e.model?' ('+e.model+')':'');
-  if(t==='rsvp_approved'||t==='rsvp_denied') return (e.name||'') + (e.event_slug?' · '+e.event_slug:'');
+  if(t==='event_saved'||t==='event_deleted') return (e.title||'') + (EV_STATUS[e.status]?' · '+EV_STATUS[e.status]:'');
+  if(t==='rsvp_approved'||t==='rsvp_denied'||t==='rsvp_removed') return (e.name||'') + (e.event_slug?' · '+e.event_slug:'');
   if(t==='rsvp_auto_subscribed') return (e.name||'') + ' (' + (e.phone||'') + ')' + (e.reactivated?' · réactivé':'') + (e.event_slug?' · '+e.event_slug:'');
   if(t==='contacts_mode_switch') return '→ ' + (e.mode||'').toUpperCase() + (e.incomplete&&e.incomplete.length ? ' (' + e.incomplete.length + ' sans coord. PROD)' : '');
   if(e.task) return (e.mass_id?e.mass_id+' · ':'') + e.task;

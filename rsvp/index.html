@@ -14,12 +14,17 @@
   .wrap { max-width: 480px; margin: 0 auto; }
   .logo-link { display:block; text-align:center; margin-bottom:18px; text-decoration:none; color:#990000; font-size:.9em; }
   h1 { color: #990000; font-size: 1.4em; text-align:center; margin: 0 0 4px; }
-  #event-title { text-align:center; color:#6b4226; font-size:1em; margin: 0 0 20px; }
+  .event { text-align:center; color:#5a3a22; margin: 10px 0 22px; line-height:1.55; }
+  .event strong { display:block; font-size:1.15em; color:#3a1f00; }
+  .event .en, label .en { color:#6b6259; font-weight:normal; }
+  .choices { list-style:none; padding:0; margin:0; }
+  .choices a { display:block; background:#fff; border:1px solid #c9a87c; border-radius:10px; padding:14px 16px; margin-bottom:10px; color:#990000; text-align:center; }
+  [hidden] { display:none !important; }
   form {
     background: #fff; border: 1px solid #c9a87c; border-radius: 10px;
     padding: 22px 20px; display:flex; flex-direction:column; gap:14px;
   }
-  label { font-size: .85em; color:#555; display:block; margin-bottom:4px; }
+  label { font-size: .9em; color:#444; display:block; margin-bottom:4px; }
   input, textarea {
     width:100%; box-sizing:border-box; padding:10px;
     border:1px solid #c9a87c; border-radius:6px; font-size:16px;
@@ -35,55 +40,109 @@
   #rsvp-submit:hover { background:#c00; }
   #rsvp-submit:disabled { background:#c9a87c; cursor:default; }
   #rsvp-msg { font-size:.9em; text-align:center; min-height:1.2em; margin-top:14px; line-height:1.5; }
-  .hint { font-size:.78em; color:#888; margin-top:-8px; }
-  .lang-en { color:#666; font-size:.82em; margin-top:22px; text-align:center; line-height:1.5; }
+  .hint { font-size:.82em; color:#6b6259; margin-top:4px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="logo-link" href="/">← www.ccfnt.org</a>
   <h1 id="rsvp-heading">🙋 On se voit bientôt&nbsp;!</h1>
-  <p id="event-title"></p>
+  <div id="event-info" class="event" aria-live="polite">Chargement… <span class="en" lang="en">Loading…</span></div>
 
-  <form id="rsvp-form" autocomplete="off">
+  <form id="rsvp-form" autocomplete="off" hidden>
     <div>
-      <label for="r-name">Votre nom</label>
+      <label for="r-name">Votre nom <span class="en" lang="en">/ Your name</span></label>
       <input type="text" id="r-name" required autocomplete="name">
     </div>
     <div>
-      <label for="r-headcount">Combien de personnes (vous inclus·e)</label>
+      <label for="r-headcount">Combien de personnes (vous inclus·e) <span class="en" lang="en">/ How many people, including you</span></label>
       <input type="number" id="r-headcount" min="1" max="20" value="1" required>
     </div>
     <div>
-      <label for="r-contact">Téléphone ou courriel</label>
+      <label for="r-contact">Téléphone ou courriel <span class="en" lang="en">/ Phone or email</span></label>
       <input type="text" id="r-contact" required autocomplete="tel">
-      <div class="hint">Pour vous transmettre les détails (ex. l'adresse).</div>
+      <div class="hint">Pour vous envoyer l'adresse. <span lang="en">We'll use it to send you the address.</span></div>
     </div>
     <div>
-      <label for="r-food">🍽️ Plat / nourriture (optionnel)</label>
+      <label for="r-food">🍽️ Plat / nourriture (optionnel) <span class="en" lang="en">/ Food (optional)</span></label>
       <textarea id="r-food" placeholder="Ex. salade de riz, tarte aux pommes…"></textarea>
     </div>
     <div>
-      <label for="r-beverage">🥤 Boisson (optionnel)</label>
+      <label for="r-beverage">🥤 Boisson (optionnel) <span class="en" lang="en">/ Drink (optional)</span></label>
       <textarea id="r-beverage" placeholder="Ex. une bouteille de rosé, jus de fruit…"></textarea>
     </div>
-    <button type="submit" id="rsvp-submit">✅&nbsp; Je confirme ma présence</button>
+    <button type="submit" id="rsvp-submit">Je confirme ma présence / RSVP</button>
   </form>
-  <div id="rsvp-msg"></div>
-
-  <div class="lang-en" id="lang-en-hint">
-    🇬🇧 RSVP in English? Just fill the form above — name, headcount, phone/email, and what food and drink you're bringing. It works the same way.
-  </div>
+  <div id="rsvp-msg" role="status"></div>
 </div>
 
 <script>
-function qs(name) {
-  var m = new URLSearchParams(window.location.search).get(name);
-  return m ? decodeURIComponent(m) : '';
+var params  = new URLSearchParams(window.location.search);
+var eventId = params.get('event') || '';
+var info = document.getElementById('event-info');
+
+function el(tag, text, cls) {
+  var n = document.createElement(tag);
+  n.textContent = text;
+  if (cls) n.className = cls;
+  if (cls === 'en') n.lang = 'en';
+  return n;
 }
-var eventId    = qs('event') || 'general';
-var eventTitle = qs('title');
-document.getElementById('event-title').textContent = eventTitle || '';
+function line(fr, en) {   // "français / English" on one line, English lighter
+  var d = document.createElement('div');
+  d.appendChild(document.createTextNode(fr));
+  if (en && en !== fr) d.appendChild(el('span', ' / ' + en, 'en'));
+  return d;
+}
+function showEvent(ev) {
+  info.textContent = '';
+  info.appendChild(el('strong', ev.title));
+  if (ev.when_fr) info.appendChild(line(ev.when_fr, ev.when_en));
+  if (ev.location) info.appendChild(line(ev.location));
+  if (ev.notes) info.appendChild(line(ev.notes));
+  if (ev.status === 'open') {
+    if (ev.deadline_fr) info.appendChild(line('Réponse souhaitée avant la fin du ' + ev.deadline_fr.toLowerCase(), 'Please reply by ' + ev.deadline_en));
+    document.getElementById('rsvp-form').hidden = false;
+  } else if (ev.status === 'archived') {
+    notice('Cet événement est passé.', 'This event has already taken place.');
+  } else {
+    notice('Les réponses sont closes. Écrivez-nous à contact@ccfnt.org.', 'RSVPs are closed. Please write to contact@ccfnt.org.');
+  }
+}
+function notice(fr, en) {
+  document.getElementById('rsvp-heading').textContent = 'RSVP';
+  var p = el('p', fr); p.appendChild(document.createElement('br')); p.appendChild(el('span', en, 'en'));
+  info.appendChild(p);
+}
+function showChoices(open) {   // /rsvp/ without an event
+  info.textContent = '';
+  if (!open.length) { notice('Aucun événement n\'accepte de réponses en ce moment.', 'No event is taking RSVPs right now.'); return; }
+  info.appendChild(line('Choisissez un événement', 'Choose an event'));
+  var ul = el('ul', '', 'choices');
+  open.forEach(function(ev) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = '/rsvp/?event=' + encodeURIComponent(ev.rsvp_slug);
+    a.appendChild(el('strong', ev.title)); a.appendChild(document.createTextNode(ev.when_fr || ''));
+    li.appendChild(a); ul.appendChild(li);
+  });
+  info.appendChild(ul);
+}
+
+fetch('/api/events').then(function(r){ return r.json(); }).then(function(events) {
+  var ev = events.find(function(e){ return e.rsvp_slug === eventId; });
+  var open = events.filter(function(e){ return e.status === 'open'; });
+  if (!eventId && open.length === 1) { ev = open[0]; eventId = ev.rsvp_slug; }
+  if (ev) { showEvent(ev); return; }
+  if (!eventId) { showChoices(open); return; }
+  info.textContent = '';
+  notice('Cet événement est introuvable. Vérifiez le lien reçu, ou écrivez à contact@ccfnt.org.',
+         'We can\'t find this event. Please check your link, or write to contact@ccfnt.org.');
+}).catch(function() {
+  // Details unavailable: still let people answer, the server checks the event.
+  info.textContent = params.get('title') || '';
+  if (eventId) document.getElementById('rsvp-form').hidden = false;
+  else notice('Chargement impossible. Rechargez la page.', 'Could not load. Please reload the page.');
+});
 
 document.getElementById('rsvp-form').addEventListener('submit', function(e) {
   e.preventDefault();
@@ -98,7 +157,7 @@ document.getElementById('rsvp-form').addEventListener('submit', function(e) {
 
   if (!name || !contact) {
     msg.style.color = '#990000';
-    msg.textContent = 'Merci d\'indiquer votre nom et un moyen de vous contacter.';
+    msg.textContent = 'Merci d\'indiquer votre nom et un moyen de vous contacter. / Please enter your name and a phone number or email.';
     return;
   }
   // Must be a real email or a 10-digit phone — the confirmation is sent to it.
@@ -125,7 +184,6 @@ document.getElementById('rsvp-form').addEventListener('submit', function(e) {
   .then(function(d){
     if (d.status === 'ok') {
       document.getElementById('rsvp-form').style.display = 'none';
-      document.getElementById('lang-en-hint').style.display = 'none';
       msg.style.color = '#2a7a2a';
       msg.style.fontSize = '1.05em';
       msg.innerHTML = '✅ Merci ! Votre RSVP a bien été reçu. L\'adresse vous sera envoyée sous peu, une fois votre réponse confirmée.' +
@@ -137,14 +195,14 @@ document.getElementById('rsvp-form').addEventListener('submit', function(e) {
       msg.style.color = '#990000';
       msg.textContent = d.error || 'Erreur. Réessayez.';
       btn.disabled = false;
-      btn.textContent = '✅  Je confirme ma présence';
+      btn.textContent = 'Je confirme ma présence / RSVP';
     }
   })
   .catch(function(){
     msg.style.color = '#990000';
-    msg.textContent = 'Erreur réseau. Réessayez.';
+    msg.textContent = 'Erreur réseau. Réessayez. / Network error. Please try again.';
     btn.disabled = false;
-    btn.textContent = '✅  Je confirme ma présence';
+    btn.textContent = 'Je confirme ma présence / RSVP';
   });
 });
 </script>
